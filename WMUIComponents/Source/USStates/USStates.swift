@@ -134,19 +134,24 @@ public class USStateHelper {
         return getAllStates().map({$0.name})
     }
     private static func getAllCities() -> NSArray {
-       // let bundle = Bundle(for: USStateHelper.self)
+        #if SWIFT_PACKAGE
+        let resourceBundle: Bundle? = Bundle.module
+        #else
         let frameworkBundle = Bundle(for: WMTextField.self)
         let bundleURL = frameworkBundle.resourceURL?.appendingPathComponent("WMUIComponents.bundle")
-        let resourceBundle = Bundle(url: bundleURL!)
+        let resourceBundle = bundleURL.flatMap { Bundle(url: $0) }
+        #endif
+
         var arrCity = NSArray()
-        if let path = resourceBundle?.path(forResource: "City", ofType: "json") {
-            let jsonData = try? Data(contentsOf: URL(fileURLWithPath: path))
-            let  jsonResult =  try! JSONSerialization.jsonObject(with: jsonData!, options: []) as? NSDictionary
-            arrCity = (jsonResult?.value(forKey: "Data") as! NSArray)
+        if let path = resourceBundle?.path(forResource: "City", ofType: "json"),
+           let jsonData = try? Data(contentsOf: URL(fileURLWithPath: path)),
+           let jsonResult = (try? JSONSerialization.jsonObject(with: jsonData, options: [])) as? NSDictionary,
+           let dataArray = jsonResult.value(forKey: "Data") as? NSArray {
+            arrCity = dataArray
         }
-       
         return arrCity
     }
+
     static func getAllCitiesForState(_ stateId: Int) -> NSArray {
         let  arrCity = getAllCities()
         let predicate:NSPredicate = NSPredicate.init(format:"StateId = %d",stateId)
